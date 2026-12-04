@@ -75,6 +75,19 @@ class TestClassification(unittest.TestCase):
                 self.assertEqual(records[1]["status"], "not-applicable")
                 self.assertIn(logic + " / smt-clause-log", proof_matrix.summarize(records))
 
+    def test_cells_after_a_reference_timeout_are_skipped_only_on_request(self):
+        timed_out = dict(fake_run(""), time=30, timeout=True)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "b.smt2"
+            path.write_text("(set-logic QF_LIA)(check-sat)")
+            for skip in (False, True):
+                with self.subTest(skip=skip), patch.object(proof_matrix, "run_z3", return_value=timed_out) as run:
+                    records = list(proof_matrix.run_benchmark("z3", path, ["smt-clause-log"], 30, False, skip))
+                    self.assertEqual(run.call_count, 1 if skip else 2)
+                    self.assertEqual([r["status"] for r in records], ["timeout", "timeout"])
+                    self.assertEqual(records[1].get("error") == proof_matrix.SKIPPED_AFTER_TIMEOUT, skip)
+                    self.assertEqual(records[1]["time"], 0 if skip else 30)
+
     def test_strip_commands_removes_conflicting_options_and_queries(self):
         source = ("(set-option :produce-proofs true)(set-option :sat.smt true)(set-option :solver.proof.log \"x\")"
                   "(set-option :smt.arith.validate true)(assert p)(check-sat)(get-proof)(get-model)(exit)")

@@ -221,7 +221,10 @@ def cell_arith_validate(z3, source, timeout, record):
     return finish(record, run, lambda record: "diagnostic")
 
 
-def run_benchmark(z3, path, cells, timeout, lean):
+SKIPPED_AFTER_TIMEOUT = "skipped: the proof-free run timed out within the same limit"
+
+
+def run_benchmark(z3, path, cells, timeout, lean, skip_after_timeout=False):
     original = read_source(path) if lean else Path(path).read_text(errors="replace")
     logic = (_LOGIC.search(original) or [None, "logic_unknown"])[1]
     source = strip_commands(original)
@@ -232,7 +235,13 @@ def run_benchmark(z3, path, cells, timeout, lean):
            "status": "timeout" if reference["timeout"] else "crash" if crashed(reference) else "reference"}
     for cell in cells:
         record = base_record(path, logic, cell, expected)
-        if lean and cell in lean:
+        if skip_after_timeout and reference["timeout"]:
+            # Proof production only adds work to the proof-free run.
+            record.update(result=None, time=0, status="timeout", error=SKIPPED_AFTER_TIMEOUT)
+            if lean and cell in lean:
+                record["checker"] = "lean"
+            yield record
+        elif lean and cell in lean:
             yield lean[cell].run(original, timeout, record)
         elif cell == "smt-clause-log":
             yield cell_smt_clause_log(z3, source, timeout, record)
@@ -336,6 +345,9 @@ def main():
     parser.add_argument("--z3-source", type=Path, help="Z3 checkout containing the Lean tools (required with --lean)")
     parser.add_argument("--lean-artifacts", type=Path,
                         help="directory retaining input, native JSON, and checked Lean files (required with --lean)")
+    parser.add_argument("--skip-after-reference-timeout", action="store_true",
+                        help="record the cells of a benchmark whose proof-free run timed out as timeouts "
+                             "without running them (for surveys; a cell can differ from the proof-free run)")
     parser.add_argument("--out", help="JSON lines output file (default: stdout only for the summary)")
     parser.add_argument("--limit", type=int, help="stop after this many benchmarks")
     parser.add_argument("--benchmark-root", help="directory against which relative entries of .txt lists are "
@@ -365,7 +377,8 @@ def main():
         if not path.exists():
             print("missing benchmark: %s" % path, file=sys.stderr)
             return 2
-        for record in run_benchmark(args.z3, path, cells, args.timeout, lean):
+        for record in run_benchmark(args.z3, path, cells, args.timeout, lean,
+                                    args.skip_after_reference_timeout):
             annotate_known(record, known)
             records.append(record)
             if out:
