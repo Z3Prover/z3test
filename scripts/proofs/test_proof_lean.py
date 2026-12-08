@@ -15,7 +15,7 @@ import proof_matrix
 
 _SOURCE = os.environ.get("Z3_SOURCE")
 _Z3 = os.environ.get("Z3_EXE")
-_CLAUSE_LOG = _SOURCE and (Path(_SOURCE) / "examples" / "python" / "proof_clause_log.py").is_file()
+_CLAUSE_LOG = _SOURCE and (proof_lean.tools_dir(_SOURCE) / "proof_clause_log.py").is_file()
 _INPUT = "(declare-const p Bool)\r\n(assert p)\r\n(assert (not p))\r\n(check-sat)\r\n"
 _INTEGER = "(declare-const x Int)(assert (> x 0))(assert (< x 1))(check-sat)"
 
@@ -31,6 +31,15 @@ class TestLeanGate(unittest.TestCase):
         self.assertEqual(data.count(b"(declare-fun "), 1463)
         self.assertIn(b"(set-logic QF_LRA)", data)
         self.assertIn(b"(set-info :status unsat)", data)
+
+    def test_tools_dir_prefers_lean_python_and_falls_back_to_examples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            self.assertEqual(proof_lean.tools_dir(source), source / "examples" / "python")
+            (source / "lean" / "python").mkdir(parents=True)
+            self.assertEqual(proof_lean.tools_dir(str(source)), source / "examples" / "python")
+            (source / "lean" / "python" / "proof_to_lean.py").write_text("")
+            self.assertEqual(proof_lean.tools_dir(str(source)), source / "lean" / "python")
 
     def test_real_benchmark_is_outside_the_automatic_lean_corpus(self):
         corpus = Path(__file__).resolve().parents[2] / "regressions" / "proofs" / "lean"

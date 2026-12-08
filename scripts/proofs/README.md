@@ -64,7 +64,7 @@ regressions, including `array_axiom_log.smt2` from Z3Prover/z3#10922 and
 the `legacy-proof-object` or `smt-clause-log-nopp` cell, a Z3 checkout containing
 the native exporter and reconstructor (introduced in Z3Prover/z3#11017), and a matching CMake build
 with Python bindings and a shared library. The clause-log cell additionally
-requires `examples/python/proof_clause_log.py` and the QF_LRA Lean reconstructor.
+requires `lean/python/proof_clause_log.py` (`examples/python/` in older checkouts) and the QF_LRA Lean reconstructor.
 The implementation supports POSIX hosts with `z3`, `libz3.so` or `libz3.dylib`, and `python/z3/` together
 under the build directory. It rejects missing or mismatched dependencies
 rather than using a system-installed Python package.

@@ -140,6 +140,16 @@ class LeanChecker:
         return record
 
 
+def tools_dir(source):
+    """Directory of the Z3 checkout's Python certificate tools.
+
+    They live in lean/python since they moved out of examples/python; older
+    checkouts still have them in examples/python."""
+    source = Path(source)
+    moved = source / "lean" / "python"
+    return moved if (moved / "proof_to_lean.py").is_file() else source / "examples" / "python"
+
+
 def _load(source, executable, core="legacy"):
     """Select only the source tools and the executable's sibling CMake bindings."""
     build = executable.parent
@@ -148,7 +158,7 @@ def _load(source, executable, core="legacy"):
     library = build / ("libz3." + suffix)
     required = [bindings / "z3" / "__init__.py", library, source / "scripts" / "check_lean.sh",
                 source / "lean" / "lean-toolchain"]
-    examples = source / "examples" / "python"
+    examples = tools_dir(source)
     required += [examples / (name + ".py") for name in ("proof_certificate", "proof_to_lean")]
     if core == "clause-log":
         required.append(examples / "proof_clause_log.py")
