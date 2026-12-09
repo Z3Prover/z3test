@@ -1,4 +1,3 @@
-WARNING: optimization with quantified constraints is not supported
 sat
 (objectives
  ((+ a b) (- 8))
