@@ -76,7 +76,7 @@
 (get-objectives)
 
 (reset)
-; A soft objective after an unbounded objective keeps its interval.
+; A soft objective after an unbounded objective also takes its limit: p bounds x, so it is violated.
 (set-option :opt.priority lex)
 (declare-const x Real)
 (declare-const p Bool)
